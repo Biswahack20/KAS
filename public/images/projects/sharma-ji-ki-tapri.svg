@@ -1,0 +1,35 @@
+<svg viewBox="0 0 800 500" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="warmGlow" cx="50%" cy="46%" r="52%">
+      <stop offset="0%" stop-color="#E8AA3C" stop-opacity="0.55" />
+      <stop offset="45%" stop-color="#5E3A17" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#04060A" />
+    </radialGradient>
+    <linearGradient id="canopy" x1="200" y1="110" x2="600" y2="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B2412" />
+      <stop offset="50%" stop-color="#8A5623" />
+      <stop offset="100%" stop-color="#241509" />
+    </linearGradient>
+    <filter id="amberBlur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="20" />
+    </filter>
+  </defs>
+  <rect width="800" height="500" fill="#04060A" />
+  <rect width="800" height="500" fill="url(#warmGlow)" />
+  <ellipse cx="400" cy="240" rx="185" ry="95" fill="#F2B94B" fill-opacity="0.22" filter="url(#amberBlur)" />
+  <!-- Stylized Night Tea Stall Architecture -->
+  <rect x="210" y="135" width="380" height="235" rx="10" fill="#120C08" stroke="#E8AA3C" stroke-opacity="0.3" stroke-width="1.5" />
+  <polygon points="180,145 620,145 590,95 210,95" fill="url(#canopy)" stroke="#F2B94B" stroke-opacity="0.45" stroke-width="1.5" />
+  <!-- Glowing Window Counter -->
+  <rect x="245" y="185" width="310" height="110" rx="6" fill="#2A190C" stroke="#E8AA3C" stroke-opacity="0.55" stroke-width="1.5" />
+  <!-- Hanging Lanterns -->
+  <line x1="310" y1="145" x2="310" y2="185" stroke="#E8AA3C" stroke-opacity="0.6" stroke-width="1.5" />
+  <circle cx="310" cy="195" r="10" fill="#F6C86E" />
+  <line x1="400" y1="145" x2="400" y2="178" stroke="#E8AA3C" stroke-opacity="0.6" stroke-width="1.5" />
+  <circle cx="400" cy="188" r="11" fill="#FFD98E" />
+  <line x1="490" y1="145" x2="490" y2="185" stroke="#E8AA3C" stroke-opacity="0.6" stroke-width="1.5" />
+  <circle cx="490" cy="195" r="10" fill="#F6C86E" />
+  <!-- Counter Base -->
+  <rect x="225" y="295" width="350" height="75" fill="#191009" stroke="#E8AA3C" stroke-opacity="0.25" />
+  <ellipse cx="400" cy="400" rx="260" ry="25" fill="#E8AA3C" fill-opacity="0.16" filter="url(#amberBlur)" />
+</svg>
