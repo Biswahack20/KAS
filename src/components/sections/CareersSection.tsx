@@ -6,9 +6,13 @@ import { ArrowRight } from "lucide-react";
 import { PillButton } from "@/components/ui/PillButton";
 import { Reveal } from "@/components/ui/MotionPrimitives";
 import { SectionEyebrow } from "@/components/ui/SectionEyebrow";
-import { OPEN_ROLES } from "@/data/homepage";
+import { OPEN_ROLES, type OpenRoleItem } from "@/data/homepage";
 
-export function CareersSection() {
+export function CareersSection({
+  roles = OPEN_ROLES,
+}: {
+  roles?: OpenRoleItem[];
+}) {
   return (
     <section
       id="careers"
@@ -56,7 +60,7 @@ export function CareersSection() {
         {/* Right Arrow-Prefixed Open Roles Directory (Reference B) */}
         <Reveal delay={0.08} className="lg:col-span-4 lg:col-start-9">
           <ul className="space-y-3">
-            {OPEN_ROLES.map((role) => (
+            {roles.map((role) => (
               <li key={role.id}>
                 <Link
                   href={`/careers?role=${role.id}`}

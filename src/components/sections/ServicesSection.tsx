@@ -15,7 +15,11 @@ const SERVICE_ICONS: Record<ServiceItem["icon"], typeof Code2> = {
   flask: FlaskConical,
 };
 
-export function ServicesSection() {
+export function ServicesSection({
+  services = SERVICES_DATA,
+}: {
+  services?: ServiceItem[];
+}) {
   return (
     <section id="services" className="relative bg-[#04060A] py-20 lg:py-24">
       <div className="horizon-flare absolute top-0 right-0 left-0" />
@@ -42,7 +46,7 @@ export function ServicesSection() {
 
         {/* Right 4 Glass Cards */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-8 xl:grid-cols-4">
-          {SERVICES_DATA.map((service, idx) => {
+          {services.map((service, idx) => {
             const Icon = SERVICE_ICONS[service.icon];
             return (
               <Reveal key={service.id} delay={idx * 0.06}>

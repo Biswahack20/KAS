@@ -16,15 +16,19 @@ const FILTER_OPTIONS: Array<"All" | CaseStudy["filterGroup"]> = [
   "Systems & Web",
 ];
 
-export function WorkCatalog() {
+export function WorkCatalog({
+  projects = CASE_STUDIES,
+}: {
+  projects?: CaseStudy[];
+}) {
   const [activeFilter, setActiveFilter] = useState<
     "All" | CaseStudy["filterGroup"]
   >("All");
 
   const filtered =
     activeFilter === "All"
-      ? CASE_STUDIES
-      : CASE_STUDIES.filter((item) => item.filterGroup === activeFilter);
+      ? projects
+      : projects.filter((item) => item.filterGroup === activeFilter);
 
   return (
     <section className="bg-[#04060A] py-16 lg:py-20">

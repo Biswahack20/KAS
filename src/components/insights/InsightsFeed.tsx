@@ -16,13 +16,17 @@ const TOPICS: Array<"All" | InsightArticle["topic"]> = [
   "Design Systems",
 ];
 
-export function InsightsFeed() {
+export function InsightsFeed({
+  items = INSIGHTS_ARTICLES,
+}: {
+  items?: InsightArticle[];
+}) {
   const [topic, setTopic] = useState<"All" | InsightArticle["topic"]>("All");
 
   const articles =
     topic === "All"
-      ? INSIGHTS_ARTICLES
-      : INSIGHTS_ARTICLES.filter((a) => a.topic === topic);
+      ? items
+      : items.filter((a) => a.topic === topic);
 
   return (
     <section className="bg-[#04060A] py-16 lg:py-20">

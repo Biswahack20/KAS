@@ -1,71 +1,54 @@
 "use client";
 
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useActionState, useState, type ChangeEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowRight, CheckCircle2, UploadCloud } from "lucide-react";
-import { z } from "zod";
+import {
+  submitCareerApplicationAction,
+  type CareerApplicationActionState,
+} from "@/app/actions/careers";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { PillButton } from "@/components/ui/PillButton";
-import { CAREER_ROLE_DETAILS } from "@/data/studio";
+import { CAREER_ROLE_DETAILS, type CareerRoleDetail } from "@/data/studio";
 import { cn } from "@/lib/utils";
 
-const applicationSchema = z.object({
-  name: z.string().trim().min(2, "Please enter your full name."),
-  email: z.string().trim().email("Please enter a valid email address."),
-  portfolioUrl: z
-    .string()
-    .trim()
-    .refine(
-      (val) => !val || val.startsWith("http://") || val.startsWith("https://"),
-      "Portfolio or GitHub link must start with http:// or https://"
-    ),
-  note: z.string().trim().min(10, "Please share a short note about your work."),
-});
+interface CareersBoardProps {
+  roles?: CareerRoleDetail[];
+}
 
-export function CareersBoard() {
+const INITIAL_STATE: CareerApplicationActionState = {
+  status: "idle",
+  message: "",
+};
+
+export function CareersBoard({ roles = CAREER_ROLE_DETAILS }: CareersBoardProps) {
   const searchParams = useSearchParams();
   const initialRoleParam = searchParams.get("role");
 
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [portfolioUrl, setPortfolioUrl] = useState("");
-  const [note, setNote] = useState("");
   const [resumeName, setResumeName] = useState<string>("");
-  const [error, setError] = useState<string | null>(null);
-  const [submitted, setSubmitted] = useState(false);
+  const [state, formAction, isPending] = useActionState(
+    submitCareerApplicationAction,
+    INITIAL_STATE
+  );
 
   const resolvedRoleId =
     selectedRoleId ??
-    (initialRoleParam &&
-    CAREER_ROLE_DETAILS.some((r) => r.id === initialRoleParam)
+    (initialRoleParam && roles.some((r) => r.id === initialRoleParam)
       ? initialRoleParam
-      : CAREER_ROLE_DETAILS[0].id);
+      : roles[0]?.id ?? "");
 
   const activeRole =
-    CAREER_ROLE_DETAILS.find((r) => r.id === resolvedRoleId) ??
-    CAREER_ROLE_DETAILS[0];
+    roles.find((r) => r.id === resolvedRoleId) ?? roles[0];
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     setResumeName(file ? file.name : "");
   };
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    const result = applicationSchema.safeParse({
-      name,
-      email,
-      portfolioUrl,
-      note,
-    });
-    if (!result.success) {
-      setError(result.error.issues[0]?.message ?? "Please check your inputs.");
-      return;
-    }
-    setError(null);
-    setSubmitted(true);
-  };
+  if (!activeRole) {
+    return null;
+  }
 
   return (
     <section className="bg-[#04060A] py-16 lg:py-20">
@@ -76,17 +59,13 @@ export function CareersBoard() {
             {"// OPEN POSITIONS"}
           </p>
           <div className="mt-4 space-y-2.5">
-            {CAREER_ROLE_DETAILS.map((role) => {
+            {roles.map((role) => {
               const isSelected = role.id === activeRole.id;
               return (
                 <button
                   key={role.id}
                   type="button"
-                  onClick={() => {
-                    setSelectedRoleId(role.id);
-                    setSubmitted(false);
-                    setError(null);
-                  }}
+                  onClick={() => setSelectedRoleId(role.id)}
                   className={cn(
                     "flex w-full items-center justify-between rounded-2xl border px-5 py-4 text-left transition-all duration-200",
                     isSelected
@@ -181,26 +160,38 @@ export function CareersBoard() {
               Apply for {activeRole.title}
             </h3>
 
-            {submitted ? (
+            {state.status === "success" ? (
               <div className="mt-6 rounded-2xl border border-[#A4CBEC]/30 bg-[#7EA7CC]/10 p-6 text-center">
                 <CheckCircle2 className="mx-auto h-9 w-9 text-[#A4CBEC]" />
                 <h4 className="mt-3 font-display text-lg font-semibold text-white">
-                  Application Prepared
+                  Application Submitted
                 </h4>
                 <p className="mt-2 text-xs leading-relaxed text-[#9EA8B8]">
-                  Your application for <strong>{activeRole.title}</strong> has
-                  been validated. Live Supabase Storage resume upload and
-                  database persistence will be connected in Phase 4.
+                  {state.message}
                 </p>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-                {error && (
+              <form action={formAction} className="mt-6 space-y-4">
+                <input type="hidden" name="jobSlug" value={activeRole.id} />
+
+                {/* Hidden Honeypot */}
+                <div aria-hidden="true" className="hidden">
+                  <label htmlFor="career-website">Website</label>
+                  <input
+                    id="career-website"
+                    name="website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                  />
+                </div>
+
+                {state.status === "error" && state.message && (
                   <p
                     role="alert"
                     className="rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-2.5 text-xs text-red-200"
                   >
-                    {error}
+                    {state.message}
                   </p>
                 )}
 
@@ -214,12 +205,12 @@ export function CareersBoard() {
                     </label>
                     <input
                       id="career-name"
+                      name="name"
                       type="text"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
                       required
+                      disabled={isPending}
                       placeholder="Alex Mercer"
-                      className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#04060A]/80 px-4 py-2.5 text-sm text-white placeholder:text-[#5B6678] focus:border-[#A4CBEC]/60 focus:outline-none"
+                      className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#04060A]/80 px-4 py-2.5 text-sm text-white placeholder:text-[#5B6678] focus:border-[#A4CBEC]/60 focus:outline-none disabled:opacity-60"
                     />
                   </div>
                   <div>
@@ -231,12 +222,12 @@ export function CareersBoard() {
                     </label>
                     <input
                       id="career-email"
+                      name="email"
                       type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
                       required
+                      disabled={isPending}
                       placeholder="you@domain.com"
-                      className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#04060A]/80 px-4 py-2.5 text-sm text-white placeholder:text-[#5B6678] focus:border-[#A4CBEC]/60 focus:outline-none"
+                      className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#04060A]/80 px-4 py-2.5 text-sm text-white placeholder:text-[#5B6678] focus:border-[#A4CBEC]/60 focus:outline-none disabled:opacity-60"
                     />
                   </div>
                 </div>
@@ -251,11 +242,11 @@ export function CareersBoard() {
                     </label>
                     <input
                       id="career-portfolio"
+                      name="portfolioUrl"
                       type="url"
-                      value={portfolioUrl}
-                      onChange={(e) => setPortfolioUrl(e.target.value)}
+                      disabled={isPending}
                       placeholder="https://github.com/username"
-                      className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#04060A]/80 px-4 py-2.5 text-sm text-white placeholder:text-[#5B6678] focus:border-[#A4CBEC]/60 focus:outline-none"
+                      className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#04060A]/80 px-4 py-2.5 text-sm text-white placeholder:text-[#5B6678] focus:border-[#A4CBEC]/60 focus:outline-none disabled:opacity-60"
                     />
                   </div>
 
@@ -264,7 +255,7 @@ export function CareersBoard() {
                       htmlFor="career-resume"
                       className="block text-xs font-medium text-[#C8D3E3]"
                     >
-                      Resume (PDF / DOCX)
+                      Resume (Optional — PDF / DOC / DOCX, max 5 MB)
                     </label>
                     <label
                       htmlFor="career-resume"
@@ -276,8 +267,10 @@ export function CareersBoard() {
                       </span>
                       <input
                         id="career-resume"
+                        name="resume"
                         type="file"
                         accept=".pdf,.doc,.docx"
+                        disabled={isPending}
                         onChange={handleFileChange}
                         className="sr-only"
                       />
@@ -294,17 +287,22 @@ export function CareersBoard() {
                   </label>
                   <textarea
                     id="career-note"
+                    name="note"
                     rows={3}
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
                     required
+                    disabled={isPending}
                     placeholder="Share a project you're proud of or what excites you about this role..."
-                    className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#04060A]/80 px-4 py-2.5 text-sm text-white placeholder:text-[#5B6678] focus:border-[#A4CBEC]/60 focus:outline-none"
+                    className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#04060A]/80 px-4 py-2.5 text-sm text-white placeholder:text-[#5B6678] focus:border-[#A4CBEC]/60 focus:outline-none disabled:opacity-60"
                   />
                 </div>
 
                 <div className="pt-2">
-                  <PillButton type="submit">Submit Application</PillButton>
+                  <PillButton
+                    type="submit"
+                    className={isPending ? "pointer-events-none opacity-65" : undefined}
+                  >
+                    {isPending ? "Submitting Application..." : "Submit Application"}
+                  </PillButton>
                 </div>
               </form>
             )}

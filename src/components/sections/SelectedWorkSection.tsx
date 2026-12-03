@@ -9,19 +9,23 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { PillButton } from "@/components/ui/PillButton";
 import { Reveal } from "@/components/ui/MotionPrimitives";
 import { SectionEyebrow } from "@/components/ui/SectionEyebrow";
-import { FEATURED_PROJECTS } from "@/data/homepage";
+import { FEATURED_PROJECTS, type FeaturedProject } from "@/data/homepage";
 import { cn } from "@/lib/utils";
 
-export function SelectedWorkSection() {
+export function SelectedWorkSection({
+  projects = FEATURED_PROJECTS,
+}: {
+  projects?: FeaturedProject[];
+}) {
   const [startIndex, setStartIndex] = useState(0);
   const prefersReduced = useReducedMotion();
 
-  const total = FEATURED_PROJECTS.length;
-  const visibleCount = 3;
+  const total = projects.length;
+  const visibleCount = Math.min(3, total);
 
   const visibleProjects = Array.from({ length: visibleCount }, (_, offset) => {
     const index = (startIndex + offset) % total;
-    return FEATURED_PROJECTS[index];
+    return projects[index];
   });
 
   const handlePrev = () => {
@@ -149,7 +153,7 @@ export function SelectedWorkSection() {
             role="tablist"
             aria-label="Project slides"
           >
-            {FEATURED_PROJECTS.map((proj, index) => {
+            {projects.map((proj, index) => {
               const isActive = index === startIndex;
               return (
                 <button

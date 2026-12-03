@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PageHero } from "@/components/layout/PageHero";
 import { InsightsFeed } from "@/components/insights/InsightsFeed";
 import { CtaBanner } from "@/components/sections/CtaBanner";
+import { getPublishedInsights } from "@/lib/queries/public";
 
 export const metadata: Metadata = {
   title: "Insights",
@@ -9,7 +10,9 @@ export const metadata: Metadata = {
     "Engineering notes, AI architecture essays, and design system perspectives from Kinetic Apex Studios.",
 };
 
-export default function InsightsPage() {
+export default async function InsightsPage() {
+  const articles = await getPublishedInsights();
+
   return (
     <>
       <PageHero
@@ -22,7 +25,7 @@ export default function InsightsPage() {
         }
         description="Deep dives into software architecture, applied machine learning, dark-mode design systems, and lessons from shipping modern products."
       />
-      <InsightsFeed />
+      <InsightsFeed items={articles} />
       <CtaBanner />
     </>
   );

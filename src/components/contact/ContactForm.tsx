@@ -1,22 +1,13 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useActionState, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
-import { z } from "zod";
+import {
+  submitContactInquiryAction,
+  type ContactActionState,
+} from "@/app/actions/contact";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { PillButton } from "@/components/ui/PillButton";
-
-const inquirySchema = z.object({
-  name: z.string().trim().min(2, "Please enter your name."),
-  email: z.string().trim().email("Please enter a valid work email."),
-  company: z.string().trim().optional(),
-  service: z.string().min(1),
-  budget: z.string().min(1),
-  message: z
-    .string()
-    .trim()
-    .min(12, "Please describe your project goals (at least 12 characters)."),
-});
 
 const SERVICE_OPTIONS = [
   "Software Development",
@@ -33,33 +24,17 @@ const BUDGET_OPTIONS = [
   "$60k+",
 ];
 
-export function ContactForm() {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [company, setCompany] = useState("");
-  const [service, setService] = useState(SERVICE_OPTIONS[0]);
-  const [budget, setBudget] = useState(BUDGET_OPTIONS[1]);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [submitted, setSubmitted] = useState(false);
+const INITIAL_STATE: ContactActionState = {
+  status: "idle",
+  message: "",
+};
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    const parsed = inquirySchema.safeParse({
-      name,
-      email,
-      company,
-      service,
-      budget,
-      message,
-    });
-    if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Please review the form.");
-      return;
-    }
-    setError(null);
-    setSubmitted(true);
-  };
+export function ContactForm() {
+  const [formKey, setFormKey] = useState(0);
+  const [state, formAction, isPending] = useActionState(
+    submitContactInquiryAction,
+    INITIAL_STATE
+  );
 
   return (
     <GlassCard className="p-7 sm:p-10">
@@ -70,23 +45,18 @@ export function ContactForm() {
         Start a Conversation
       </h2>
 
-      {submitted ? (
+      {state.status === "success" ? (
         <div className="mt-6 rounded-2xl border border-[#A4CBEC]/30 bg-[#7EA7CC]/10 p-7 text-center">
           <CheckCircle2 className="mx-auto h-10 w-10 text-[#A4CBEC]" />
           <h3 className="mt-3 font-display text-xl font-semibold text-white">
-            Inquiry Validated
+            Inquiry Received
           </h3>
           <p className="mt-2 text-sm leading-relaxed text-[#9EA8B8]">
-            Thanks, <strong>{name}</strong>. Your inquiry for{" "}
-            <strong>{service}</strong> is ready—live Supabase database storage
-            and admin inbox triage will be wired in Phase 4.
+            {state.message}
           </p>
           <div className="mt-6">
             <PillButton
-              onClick={() => {
-                setSubmitted(false);
-                setMessage("");
-              }}
+              onClick={() => setFormKey((prev) => prev + 1)}
               size="sm"
             >
               Send Another Brief
@@ -94,13 +64,25 @@ export function ContactForm() {
           </div>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-          {error && (
+        <form key={formKey} action={formAction} className="mt-6 space-y-5">
+          {/* Hidden Honeypot */}
+          <div aria-hidden="true" className="hidden">
+            <label htmlFor="contact-website">Website</label>
+            <input
+              id="contact-website"
+              name="website"
+              type="text"
+              tabIndex={-1}
+              autoComplete="off"
+            />
+          </div>
+
+          {state.status === "error" && state.message && (
             <p
               role="alert"
               className="rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-2.5 text-xs text-red-200"
             >
-              {error}
+              {state.message}
             </p>
           )}
 
@@ -114,12 +96,12 @@ export function ContactForm() {
               </label>
               <input
                 id="contact-name"
+                name="name"
                 type="text"
                 required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
+                disabled={isPending}
                 placeholder="Full name"
-                className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#04060A]/80 px-4 py-2.5 text-sm text-white placeholder:text-[#5B6678] focus:border-[#A4CBEC]/60 focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#04060A]/80 px-4 py-2.5 text-sm text-white placeholder:text-[#5B6678] focus:border-[#A4CBEC]/60 focus:outline-none disabled:opacity-60"
               />
             </div>
 
@@ -132,12 +114,12 @@ export function ContactForm() {
               </label>
               <input
                 id="contact-email"
+                name="email"
                 type="email"
                 required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                disabled={isPending}
                 placeholder="you@company.com"
-                className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#04060A]/80 px-4 py-2.5 text-sm text-white placeholder:text-[#5B6678] focus:border-[#A4CBEC]/60 focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#04060A]/80 px-4 py-2.5 text-sm text-white placeholder:text-[#5B6678] focus:border-[#A4CBEC]/60 focus:outline-none disabled:opacity-60"
               />
             </div>
           </div>
@@ -151,11 +133,11 @@ export function ContactForm() {
             </label>
             <input
               id="contact-company"
+              name="company"
               type="text"
-              value={company}
-              onChange={(e) => setCompany(e.target.value)}
+              disabled={isPending}
               placeholder="Acme Labs"
-              className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#04060A]/80 px-4 py-2.5 text-sm text-white placeholder:text-[#5B6678] focus:border-[#A4CBEC]/60 focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#04060A]/80 px-4 py-2.5 text-sm text-white placeholder:text-[#5B6678] focus:border-[#A4CBEC]/60 focus:outline-none disabled:opacity-60"
             />
           </div>
 
@@ -169,9 +151,10 @@ export function ContactForm() {
               </label>
               <select
                 id="contact-service"
-                value={service}
-                onChange={(e) => setService(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#04060A] px-4 py-2.5 text-sm text-white focus:border-[#A4CBEC]/60 focus:outline-none"
+                name="service"
+                defaultValue={SERVICE_OPTIONS[0]}
+                disabled={isPending}
+                className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#04060A] px-4 py-2.5 text-sm text-white focus:border-[#A4CBEC]/60 focus:outline-none disabled:opacity-60"
               >
                 {SERVICE_OPTIONS.map((opt) => (
                   <option key={opt} value={opt}>
@@ -190,9 +173,10 @@ export function ContactForm() {
               </label>
               <select
                 id="contact-budget"
-                value={budget}
-                onChange={(e) => setBudget(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#04060A] px-4 py-2.5 text-sm text-white focus:border-[#A4CBEC]/60 focus:outline-none"
+                name="budget"
+                defaultValue={BUDGET_OPTIONS[1]}
+                disabled={isPending}
+                className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#04060A] px-4 py-2.5 text-sm text-white focus:border-[#A4CBEC]/60 focus:outline-none disabled:opacity-60"
               >
                 {BUDGET_OPTIONS.map((opt) => (
                   <option key={opt} value={opt}>
@@ -212,16 +196,21 @@ export function ContactForm() {
             </label>
             <textarea
               id="contact-message"
+              name="message"
               rows={4}
               required
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
+              disabled={isPending}
               placeholder="Tell us what you're building, target timeline, and key engineering or AI challenges..."
-              className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#04060A]/80 px-4 py-2.5 text-sm text-white placeholder:text-[#5B6678] focus:border-[#A4CBEC]/60 focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-white/12 bg-[#04060A]/80 px-4 py-2.5 text-sm text-white placeholder:text-[#5B6678] focus:border-[#A4CBEC]/60 focus:outline-none disabled:opacity-60"
             />
           </div>
 
-          <PillButton type="submit">Send Project Inquiry</PillButton>
+          <PillButton
+            type="submit"
+            className={isPending ? "pointer-events-none opacity-65" : undefined}
+          >
+            {isPending ? "Sending Inquiry..." : "Send Project Inquiry"}
+          </PillButton>
         </form>
       )}
     </GlassCard>

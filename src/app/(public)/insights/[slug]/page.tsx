@@ -6,6 +6,7 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { SectionEyebrow } from "@/components/ui/SectionEyebrow";
 import { CtaBanner } from "@/components/sections/CtaBanner";
 import { INSIGHTS_ARTICLES } from "@/data/studio";
+import { getInsightBySlug } from "@/lib/queries/public";
 
 export function generateStaticParams() {
   return INSIGHTS_ARTICLES.map((article) => ({ slug: article.slug }));
@@ -17,7 +18,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const article = INSIGHTS_ARTICLES.find((a) => a.slug === slug);
+  const article = await getInsightBySlug(slug);
   if (!article) return { title: "Article Not Found" };
   return {
     title: article.title,
@@ -31,7 +32,7 @@ export default async function InsightArticlePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const article = INSIGHTS_ARTICLES.find((a) => a.slug === slug);
+  const article = await getInsightBySlug(slug);
   if (!article) notFound();
 
   return (

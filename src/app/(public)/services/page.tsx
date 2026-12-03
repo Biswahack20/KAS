@@ -6,7 +6,8 @@ import { CtaBanner } from "@/components/sections/CtaBanner";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { PillButton } from "@/components/ui/PillButton";
 import { Reveal } from "@/components/ui/MotionPrimitives";
-import { SERVICE_DETAILS, type ServiceDetail } from "@/data/studio";
+import type { ServiceDetail } from "@/data/studio";
+import { getActiveServices } from "@/lib/queries/public";
 
 export const metadata: Metadata = {
   title: "Services",
@@ -21,7 +22,9 @@ const ICONS: Record<ServiceDetail["icon"], typeof Code2> = {
   flask: FlaskConical,
 };
 
-export default function ServicesPage() {
+export default async function ServicesPage() {
+  const services = await getActiveServices();
+
   return (
     <>
       <PageHero
@@ -44,13 +47,13 @@ export default function ServicesPage() {
 
       <section className="bg-[#04060A] py-16 lg:py-24">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-6 md:grid-cols-2 lg:px-10">
-          {SERVICE_DETAILS.map((service, idx) => {
+          {services.map((service, idx) => {
             const Icon = ICONS[service.icon];
             return (
               <Reveal key={service.id} delay={idx * 0.06}>
                 <GlassCard
                   id={service.id}
-                  className="flex h-full flex-col justify-between p-7 sm:p-9 scroll-mt-24"
+                  className="flex h-full scroll-mt-24 flex-col justify-between p-7 sm:p-9"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-4">

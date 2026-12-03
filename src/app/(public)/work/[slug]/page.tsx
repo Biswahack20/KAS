@@ -8,6 +8,7 @@ import { PillButton } from "@/components/ui/PillButton";
 import { SectionEyebrow } from "@/components/ui/SectionEyebrow";
 import { CtaBanner } from "@/components/sections/CtaBanner";
 import { CASE_STUDIES } from "@/data/studio";
+import { getProjectBySlug, getPublishedProjects } from "@/lib/queries/public";
 
 export function generateStaticParams() {
   return CASE_STUDIES.map((project) => ({ slug: project.slug }));
@@ -19,7 +20,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const project = CASE_STUDIES.find((item) => item.slug === slug);
+  const project = await getProjectBySlug(slug);
   if (!project) return { title: "Project Not Found" };
   return {
     title: `${project.title} — Case Study`,
@@ -33,11 +34,17 @@ export default async function CaseStudyPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const currentIndex = CASE_STUDIES.findIndex((item) => item.slug === slug);
-  if (currentIndex === -1) notFound();
+  const [project, allProjects] = await Promise.all([
+    getProjectBySlug(slug),
+    getPublishedProjects(),
+  ]);
 
-  const project = CASE_STUDIES[currentIndex];
-  const nextProject = CASE_STUDIES[(currentIndex + 1) % CASE_STUDIES.length];
+  if (!project) notFound();
+
+  const currentIndex = allProjects.findIndex((item) => item.slug === slug);
+  const nextProject =
+    allProjects[(currentIndex + 1 + allProjects.length) % allProjects.length] ??
+    project;
 
   return (
     <>
@@ -78,7 +85,6 @@ export default async function CaseStudyPage({
             </div>
           </div>
 
-          {/* Hero Visual */}
           <div className="relative mt-10 aspect-[16/9] max-h-[540px] w-full overflow-hidden rounded-3xl border border-white/12 bg-[#070B12]">
             <Image
               src={project.thumbnail}
@@ -97,7 +103,6 @@ export default async function CaseStudyPage({
         </div>
       </section>
 
-      {/* Case Study Breakdown */}
       <section className="relative bg-[#04060A] py-16 lg:py-20">
         <div className="horizon-flare absolute top-0 right-0 left-0" />
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 lg:grid-cols-12 lg:px-10">

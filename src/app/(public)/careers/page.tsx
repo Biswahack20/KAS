@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { PageHero } from "@/components/layout/PageHero";
 import { CareersBoard } from "@/components/careers/CareersBoard";
 import { CtaBanner } from "@/components/sections/CtaBanner";
+import { getOpenJobs } from "@/lib/queries/public";
 
 export const metadata: Metadata = {
   title: "Careers",
@@ -10,7 +11,9 @@ export const metadata: Metadata = {
     "Join Kinetic Apex Studios — open positions in software engineering, AI/ML, product design, and open collaboration.",
 };
 
-export default function CareersPage() {
+export default async function CareersPage() {
+  const roles = await getOpenJobs();
+
   return (
     <>
       <PageHero
@@ -31,7 +34,7 @@ export default function CareersPage() {
           </div>
         }
       >
-        <CareersBoard />
+        <CareersBoard roles={roles} />
       </Suspense>
 
       <CtaBanner />
